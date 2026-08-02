@@ -1,8 +1,27 @@
-# Tumamoc Hill — buffelgrass drone treatment targets (2025)
+# Tumamoc Hill — buffelgrass drone treatment area (2025)
 
-Buffelgrass (*Cenchrus ciliaris*) polygons on Tumamoc Hill, Tucson AZ, delineated as
-targets for **drone (DRG) herbicide treatment**. 82 polygons, **90.31 acres**, partitioned
-into **three treatment regions**.
+Polygons on Tumamoc Hill, Tucson AZ, delineating the area considered for **drone (DRG)
+herbicide treatment** of buffelgrass (*Cenchrus ciliaris*). 82 polygons, **90.31 acres**,
+partitioned into **three treatment regions**.
+
+## What these polygons are — and are not
+
+Treat these as the **potential treatment area (AOI)**, not as a confirmed buffelgrass map.
+They bound *where the drones may operate*; they do not say that every square metre inside is
+buffelgrass, and they carry no within-polygon detail at all.
+
+The operational decision is made at a finer grain than this dataset, by mapping **within** the
+AOI:
+
+| class | drone action |
+|---|---|
+| **buffelgrass** | **treat** |
+| **saguaro** | **do not treat** — avoidance |
+| **palo verde** | **do not treat** — avoidance |
+| other non-buffelgrass | **do not treat** — avoidance |
+
+So this AOI is the **outer bound / clip mask** for that mapping effort, and the non-BG classes
+are the ones that actually gate the sprayer. A polygon here means "in scope", not "spray it".
 
 ## Provenance
 
@@ -23,7 +42,20 @@ from 2024 imagery, not a 2025 survey.
 |---|---|
 | `Tumamoc_DRGTargets_buffelgrass2025.kmz` | original as received, unmodified |
 | `bg-drg-targets-2025.geojson` | all 82 polygons, CRS84 (lon/lat) |
-| `bg-drg-regions-2025.geojson` | 3 features — one per region, geometry = that region's core polygon |
+| `bg-drg-regions-2025.geojson` | 3 features — one per region, geometry = that region's **core polygon only** |
+| `bg-drg-aoi-2025.geojson` | 3 features — one per region, geometry = **all** of that region's polygons dissolved; use this as the clip mask |
+
+`bg-drg-aoi-2025.geojson` is the file to clip annotations against. The dissolve merges
+nothing (44 polygons → 44 parts for `r-northeast`) because the polygons are already mutually
+disjoint — it exists to give one geometry per region rather than 44.
+
+### Geometry validity
+
+The `r-south` core (`ID_00036` / `tum-drg-2025-046`) arrived from ArcGIS with a **ring
+self-intersection** at `-111.004587, 32.209502`. It is a zero-area pinch, repaired here with
+`shapely.make_valid`; area is unchanged to within 1e-6 m² (143512.400 m² before and after).
+All 82 geometries are now OGC-valid, so clipping and intersection against this AOI will not
+error. The original invalid ring is preserved in the KMZ.
 
 ## The three regions
 
@@ -42,19 +74,27 @@ Each region is **one large core stand plus small satellite patches**. The cores 
 all the area (86.0 of 90.3 ac); the 79 satellites average 0.05 ac (median ~105 m², i.e.
 individual plants and clumps — what 1.5 cm imagery buys you).
 
-Structural facts worth knowing before using these:
+Structural facts worth knowing before using these (all confirmed with Shapely on a local
+equirectangular projection, not eyeballed):
 
-- **The cores do not contain the satellites.** Every one of the 79 satellite polygons lies
-  *outside* all three cores. They hug them: median **27 m** from the nearest core edge,
-  **max 140 m**. A ~150 m buffer of the three cores covers the entire dataset.
-- **The three regions are mutually disjoint.** Where their outlines appear to touch it is
-  shared-boundary vertices, not real overlap.
+- **The cores do not contain the satellites.** Of the 79 satellites, **0 fall fully inside a
+  core**, 2 clip a core edge, and 77 are fully outside. They hug the cores: **median 15.6 m**
+  edge-to-edge from the nearest core, **max 135 m**. A ~150 m buffer of the three cores covers
+  the entire dataset.
+- **The three regions are effectively disjoint.** Pairwise intersection is 223 m² (`r-central`
+  × `r-northeast`), 0.1 m² (`r-central` × `r-south`) and 0 (`r-northeast` × `r-south`, which
+  share a boundary) — **0.055 ac of overlap in total, 0.06 % of the area.** Summing the three
+  regions double-counts by that much and no more.
+- **The interior holes are negligible.** The two cores that have one contribute 0.005 ac and
+  0.0001 ac; `r-central` has none. Dark patches visible inside the polygons in a Google Earth
+  render are ground showing through translucent fill, **not** cutouts — there are no
+  meaningful no-data holes to honour.
 - **`r-central` is the odd one.** It is a single polygon, the only priority-0 feature, and
   geometrically much coarser than the others — 101 vertices over 424 × 301 m, versus 894 and
-  1084 vertices for the other two cores, and it is the only core with no interior hole. It
-  may be a treatment *block* / flight boundary rather than a digitized infestation extent.
-  **Confirm with Stephen Ambagis before summing acres as infestation** — if it is a block,
-  the mapped-infestation total is ~74 ac, not 90 ac.
+  1084 vertices for the other two cores, and the only core with no interior hole. It is
+  probably a treatment *block* / flight boundary rather than a digitized extent. Under the
+  AOI reading above this does not change how the file is used, but **confirm with Stephen
+  Ambagis before quoting any of these acreages as mapped buffelgrass.**
 
 ## Per-feature properties
 
